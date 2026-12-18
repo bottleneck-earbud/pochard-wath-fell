@@ -33,9 +33,9 @@ Y is up and the object keeps its real orientation: it stands on its base as it d
 axis so the side the photo shows faces +Z, with the same left-right direction. Keep a lean or diagonal only when the
 object itself lies, leans or runs diagonally in the photo; never tilt or rotate the whole object to copy the photo's
 camera angle, because the judge's cameras are fixed.
-- A long object shown from the side (car, boat, train, shoe, knife, animal in profile) runs along X, not toward the
+- A long object shown from the side runs along X, not toward the
   camera.
-- A thin flat object shown face-on (plate, tray, clock, sign, coin, book cover) turns that face toward +Z.
+- A thin flat object shown face-on turns that face toward +Z.
 - An object whose height is under half its width or depth is tilted 15 degrees toward the cameras automatically, except
   a long thin one (narrow side under a quarter of its long side), which stays level. Do not add or correct that tilt.
 - Scale only uniformly: set each part's proportions in its own geometry, never with a non-uniform scale on the whole
@@ -45,24 +45,23 @@ _GUIDANCE_CHAIN = """## How to build it
 
 - Reconstruct only the main object; ignore background, ground, shadows and reflections.
 - Match the silhouette and proportions first (estimate each part relative to the largest dimension), then
-  reproduce counts of repeated features exactly (legs, spokes, ribs, buttons, numerals, windows...).
-- Be thorough: a complete module is usually 6,000 to 8,000 tokens of code. Spend that on what the photo shows: every
+  reproduce counts of repeated features exactly.
+- Reconstruct every visible feature in the photo, including each
   distinct part, accurate profiles, bevels, rims, seams, handles, holes, feet, and printed patterns or labels (a small
   DataTexture on the right face). Use helper functions and loops, so the length goes into detail and not repetition.
 - Copy the details a viewer would name first: visible text and logos letter by letter, rows of stones, chain links,
   foot caps, zippers, mesh and weave, and the colors of parts seen through windows.
 - Match colors from the image as hex values, keeping their hue and saturation; do not wash them out. Between two
   shades, take the deeper one in the bright light, but avoid near-black: use at least about #2a2a2a for black parts.
-- Metals: metalness about 0.5-0.6, low roughness and a light base color (silver around #c0c0c0, gold around #d4a64a).
-  Silver at metalness 1.0 is about a tenth darker than at 0.6.
+- Metals: metalness about 0.5-0.6, low roughness and a light base color.
 - Glass and clear plastic: transparent: true with opacity 0.35-0.6, a visible tint and visible rims, so the object
   stays visible on a white background.
 - Use smooth, well-tessellated forms for organic shapes (LatheGeometry profiles, scaled spheres, CapsuleGeometry,
   TubeGeometry along CatmullRomCurve3, ExtrudeGeometry with bevels) and crisp primitives for hard surfaces. Lathe and
   Shape points are THREE.Vector2; tube paths use THREE.Vector3.
-- Openings (cups, bowls, pots, tubes) need real wall thickness: a lathe profile that walks up the outside, across the
+- Openings need real wall thickness: a lathe profile that walks up the outside, across the
   rim and back down the inside, or Shape holes for extrusions. A dark patch is not a hole.
-- Thin parts (wires, rods, frames, straps) need a visible thickness of at least about 1% of the object's size.
+- Thin parts need a visible thickness of at least about 1% of the object's size.
 - Wheels turn with their axle: on a vehicle shown from the side (axles along Z), tori keep their default orientation
   and cylinders need rotation.x = Math.PI / 2; on a vehicle facing +Z (axles along X), tori need
   rotation.y = Math.PI / 2 and cylinders rotation.z = Math.PI / 2.
@@ -70,7 +69,7 @@ _GUIDANCE_CHAIN = """## How to build it
   materials, use InstancedMesh for repeats, and keep each DataTexture at most 512x512. Per-pixel texture loops stay
   cheap: use at most 256x256 when each pixel does more than a few operations, no Math.exp or Math.pow and no nested
   blending loops per pixel, and precompute curves and noise into small tables. Geometry with a map needs UVs.
-- Never put a unary minus or plus directly before ** (-x ** 2 is a syntax error); write -(x ** 2).
+- Parenthesize exponentiation before applying a unary minus or plus.
 - Fully deterministic code only."""
 
 GENERATE_CHAIN = "\n\n".join([
@@ -81,7 +80,7 @@ GENERATE_CHAIN = "\n\n".join([
     _GUIDANCE_CHAIN,
 ])
 
-# System text for a photo that shows a long thin object slanting across it (chosen by photo.slanted_long_object, no calls).
+
 _SLANT_ANCHOR = "- Scale only uniformly:"
 _SLANT = ("- A long thin object that itself runs diagonally across the photo (a utensil, tool, rod, tube or handheld device)\n"
           "  keeps the slant the photo shows. Build it along X as above, then turn the whole object about the Z axis by the\n"
@@ -203,14 +202,14 @@ Module:
 
 
 def speed_repair(loops: list[tuple[str | None, int]], source: str) -> str:
-    """The speed repair's request text: the heaviest pixel loops (function name, pixels per run of generate()) and the
-    module."""
+
+
     lines = [f"- the loop in {name or 'the main function'}: about {pixels:,} pixel passes" for name, pixels in loops]
     return SPEED_REPAIR.format(loops="\n".join(lines) if lines else "- (see the texture functions)", source=source)
 
 
 def vertex_repair(count: int, limit: int, goal: int, source: str) -> str:
-    """The vertex repair's request text: the counted vertices, the cap, the count to reach and the share to cut."""
+
     return VERTEX_REPAIR.format(count=count, limit=limit, goal=goal, cut=(100 * (count - goal) + count - 1) // count,
                                 source=source)
 
@@ -298,8 +297,8 @@ code), then edits to the current module, not a new module, as one or more blocks
 >>>>>>> REPLACE
 Copy the SEARCH lines character for character, with their indentation, and take enough of them that they occur only
 once in the module. Blocks are applied one after another. An empty replacement deletes the lines. To add code, put the
-line just before it in SEARCH and repeat that line at the top of the replacement. If most of the module has to change
-(for example the whole pose or the overall proportions), return the complete module in exactly one ```javascript fenced
+line just before it in SEARCH and repeat that line at the top of the replacement. If most of the module has to change,
+return the complete module in exactly one ```javascript fenced
 code block instead of blocks.''')
 assert REWRITE_PATCH != REWRITE
 _RETURN_ONLY = "Return only the JavaScript module: no Markdown fences, no explanation."
@@ -358,7 +357,7 @@ JUDGE_SYSTEM = ("You are a specialized 3D model evaluation system.\nAnalyze visu
 JUDGE_USER = ("You see two 3D models rendered from {angle_desc}.\nThe reference image shows the target object.\n\n"
               "Which model is a more faithful 3D reproduction of the reference?\n\nPenalty 0-10:\n0 = Perfect match to reference\n"
               "3 = Minor issues (slight shape differences, missing small details)\n5 = Moderate issues (wrong style, significant details missing)\n"
-              "7 = Major issues (wrong category but related, e.g. chair vs stool)\n10 = Completely wrong object\n\n"
+              "7 = Major issues (wrong category but related)\n10 = Completely wrong object\n\n"
               'Output: {{"penalty_1": <0-10>, "penalty_2": <0-10>, "issues": "<brief>"}}')
 
 
@@ -408,7 +407,7 @@ TR_USER = ("List every piece of visible text, number, logo lettering, label or m
            "exactly as printed, letter by letter, even if the spelling looks unusual or the words are not real; do not correct, "
            "complete or translate it. For each item give: text (exact), where (which part and which face of the object), colour "
            "(of the letters and of what is behind them), style (serif, sans, script, bold, engraved, embossed, printed ...), and "
-           "size (letter height relative to that part, for example 'about one tenth of the label height'). Leave out text that is "
+           "size (letter height relative to that part). Leave out text that is "
            "not on the object. Return an empty list when there is none.")
 
 
@@ -436,7 +435,10 @@ def tr_schema() -> dict:
         "type": "object", "additionalProperties": False, "required": ["texts"],
         "properties": {"texts": {"type": "array", "items": item}}}}}
 
-# port_dg: sent only with a re-sent draft after every draft failed (globe stem 12-12)
+
 DRAFT_GUARD = ("Keep the module compact and finish it: never type out long lists of coordinates, outlines or data "
                "(map or coastline outlines, contours, point clouds, glyph paths, pixel tables). Build such patterns "
                "from a few procedural curves, loops, noise or a short table of at most about 30 points.")
+
+
+REWRITE_FOCUS["shapekc"] = "\n\nIn this rewrite, spend most of your effort on items 1 and 2: pose, silhouette and proportions, and add any major part that is missing. At the same time keep every part's color and material matching the target: keep colors that already match exactly, and correct any color, metal or transparency that plainly differs from the target."
