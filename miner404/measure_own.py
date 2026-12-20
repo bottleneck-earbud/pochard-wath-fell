@@ -1,7 +1,3 @@
-
-
-
-
 import io
 import numpy as np
 from PIL import Image, ImageFilter
@@ -36,7 +32,6 @@ def _fill(m):
     return ~seen[1:-1, 1:-1]
 
 def _pieces(m):
-
     try:
         from scipy import ndimage as ni
         lab, n = ni.label(m)
@@ -82,7 +77,6 @@ def render_mask(rgb):
     return (255 - rgb).max(-1) > 8
 
 def profile(m):
-
     ys, xs = np.nonzero(m); c = m[ys.min():ys.max() + 1, xs.min():xs.max() + 1]; h, w = c.shape
     wid = [float(c[int(i * h / BANDS):max(int(i * h / BANDS) + 1, int((i + 1) * h / BANDS))].any(0).sum() / w) for i in range(BANDS)]
     hei = [float(c[:, int(i * w / BANDS):max(int(i * w / BANDS) + 1, int((i + 1) * w / BANDS))].any(1).sum() / h) for i in range(BANDS)]

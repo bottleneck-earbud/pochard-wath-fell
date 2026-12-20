@@ -1,24 +1,3 @@
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 from __future__ import annotations
 
 import math
@@ -34,8 +13,6 @@ CALL_DEPTH = 24
 BLOCK_DEPTH = 90
 EXPR_DEPTH = 30
 IF_SHARE = 0.5
-
-
 WEIGHTS = {"trans": 14.0, "pint": 3.0, "mcheap": 2.0, "lcall": 4.0, "meth": 12.0, "alloc": 25.0, "tstore": 40.0,
            "gstore": 40.0, "astore": 20.0, "arith": 0.8, "iters": 3.0}
 TRANS = {"exp", "sin", "cos", "tan", "pow", "log", "atan", "atan2", "asin", "acos", "hypot", "cbrt", "log2", "log10",
@@ -161,7 +138,6 @@ def num_value(text: str) -> float | None:
 
 
 class Arr:
-
     __slots__ = ("n", "items")
 
     def __init__(self, n: int, items: list | None = None) -> None:
@@ -170,7 +146,6 @@ class Arr:
 
 
 class Obj:
-
     __slots__ = ("props",)
 
     def __init__(self, props: dict) -> None:
@@ -178,8 +153,6 @@ class Obj:
 
 
 class Typed:
-
-
     __slots__ = ("n", "site")
 
     def __init__(self, n: float | None, site: int) -> None:
@@ -237,7 +210,6 @@ class Walker:
         self.current: Func | None = None
         self.loops: list[tuple[int, float, float, str | None]] = []
         self.unresolved_px = 0
-
 
     def _pairs(self) -> dict[int, int]:
         pairs, stack = {}, []
@@ -379,7 +351,6 @@ class Walker:
         if a >= b:
             return 0
         return len(self.split_args(a, b))
-
 
     def evaluate(self, a: int, b: int, env: dict):
         if a >= b:
@@ -603,7 +574,6 @@ class Walker:
         return Obj(props)
 
     def _member(self, val, k: int, b: int, env: dict):
-
         while k < b:
             if self.is_p(k, ".") and self.is_id(k + 1):
                 name = self.toks[k + 1][1]
@@ -630,8 +600,6 @@ class Walker:
         return val, k
 
     def return_value(self, f: Func, args: list):
-
-
         if f.fid in self.active or self.call_depth >= CALL_DEPTH or self.expr_depth + 4 >= EXPR_DEPTH:
             return None
         key = (f.fid, tuple(a if isinstance(a, float) else None for a in args))
@@ -676,9 +644,7 @@ class Walker:
             self.returns[key] = found
         return found
 
-
     def stmt_end(self, k: int) -> int:
-
         if self.is_p(k, "{") and k in self.pairs:
             return self.pairs[k] + 1
         if (self.is_id(k, "for") or self.is_id(k, "while") or self.is_id(k, "if")) and (k + 1) in self.pairs:
@@ -705,14 +671,12 @@ class Walker:
         return k
 
     def body_range(self, bs: int) -> tuple[int, int, int]:
-
         if self.is_p(bs, "{") and bs in self.pairs:
             return bs + 1, self.pairs[bs], self.pairs[bs] + 1
         se = self.stmt_end(bs)
         return bs, se, se
 
     def loop_trips(self, ha: int, hb: int, env: dict, body_env: dict):
-
         parts = self.split_semis(ha, hb)
         if len(parts) == 1:
             k = ha
@@ -827,7 +791,6 @@ class Walker:
         return False
 
     def callback_runs(self, fstart: int, env: dict) -> int:
-
         k = fstart - 1
         while k >= 0 and not (self.is_p(k, "(") and self.pairs.get(k, -1) >= fstart):
             k -= 1
@@ -867,7 +830,6 @@ class Walker:
             self.active.discard(f.fid)
 
     def cost_range(self, a: int, b: int, env: dict, func: Func | None, runs: float) -> dict[str, float]:
-
         c = zero()
         self.steps += 1
         if self.steps > STEP_BUDGET or self.block_depth >= BLOCK_DEPTH:
@@ -952,7 +914,6 @@ class Walker:
             k += 1
 
     def _declare(self, k: int, b: int, env: dict) -> None:
-
         while self.is_id(k) and k < b:
             name = self.toks[k][1]
             if self.is_p(k + 1, "="):
@@ -1031,8 +992,6 @@ class Walker:
 
     def _loop(self, k: int, ra: int, rb: int, body_env: dict, func: Func | None, runs: float, trips: int,
               resolved: bool, c: dict[str, float]) -> None:
-
-
         one = self.cost_range(ra, rb, body_env, func, runs * (trips if resolved else 1))
         one["iters"] += 1
         if not resolved and one["tstore"] > 0:
@@ -1041,9 +1000,6 @@ class Walker:
 
     def _settle(self, k: int, body: dict[str, float], times: int, runs: float, trips: int, c: dict[str, float],
                 resolved: bool = True) -> None:
-
-
-
         passes = runs * trips
         if not resolved:
             for key in KEYS:
@@ -1113,12 +1069,10 @@ LIMIT_MS = 4000.0
 
 @dataclass(frozen=True)
 class Work:
-
     ms: float
     loops: tuple[tuple[str | None, float, float], ...]
 
     def heaviest(self, count: int) -> list[tuple[str | None, int]]:
-
         total: dict[str | None, float] = {}
         passes: dict[str | None, float] = {}
         for name, runs, ms in self.loops:
@@ -1155,8 +1109,6 @@ def analyse(source: str) -> Work:
 
 
 def texture_work(source: str) -> Work | None:
-
-
     out: list[Work | None] = []
 
     def job() -> None:

@@ -1,8 +1,3 @@
-
-
-
-
-
 from __future__ import annotations
 
 import io
@@ -13,9 +8,6 @@ from PIL import Image
 
 
 def slanted_long_object(image: bytes | str | os.PathLike[str]) -> bool:
-
-
-
     try:
         source = io.BytesIO(image) if isinstance(image, (bytes, bytearray, memoryview)) else image
         with Image.open(source) as opened:
@@ -32,7 +24,6 @@ def slanted_long_object(image: bytes | str | os.PathLike[str]) -> bool:
         c = n * int((y * y).sum()) - sy * sy
         b = n * int((x * y).sum()) - sx * sy
         d2 = (a - c) ** 2 + 4 * b * b
-
         return bool(25 * d2 >= 9 * (a + c) ** 2 and 100000 * (a - c) ** 2 <= 58682 * d2)
     except Exception:
         return False

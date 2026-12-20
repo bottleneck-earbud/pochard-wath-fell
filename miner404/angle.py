@@ -1,6 +1,3 @@
-
-
-
 from __future__ import annotations
 
 import io
@@ -27,8 +24,6 @@ def _mask(png: bytes) -> np.ndarray:
 
 
 def best_angle(image: bytes, source: str, render: Callable[[str], bytes]) -> tuple[int, dict[int, float]]:
-
-
     if source.count(LINE) != 1:
         return DEFAULT, {}
     photo = measure_own.photo_mask(image)

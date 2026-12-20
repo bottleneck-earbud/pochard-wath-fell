@@ -2,7 +2,6 @@ from .pipeline import Draft, StagePlan, Step
 
 ACTIVE_PLAN = StagePlan(
     drafts=(
-
         Draft(start='plain', model='gpt-6.2-sol', effort='high'),
     ),
     steps=(
@@ -19,7 +18,6 @@ ACTIVE_PLAN = StagePlan(
         Step(rewrites=(('gpt-6.2-sol', 'xhigh'),), fallback=('gpt-6.2-sol', 'high'), info=('gate',), nudge=' Before anything else, compare the reference photo with the current model for small visible details that the model leaves out or simplifies, and add or sharpen the most visible of them, keeping the overall shape, proportions, pose and colours as they are.'),
         Step(rewrites=(('gpt-6.2-sol', 'xhigh'),), fallback=('gpt-6.2-sol', 'high'), patch=True, info=('gate',), nudge=' Before anything else, compare the reference photo with the current model for small visible details that the model leaves out or simplifies, and add or sharpen the most visible of them, keeping the overall shape, proportions, pose and colours as they are.'),
         Step(rewrites=(('gpt-6.2-sol', 'xhigh'),), fallback=('gpt-6.2-sol', 'high'), patch=True, info=('gate',), nudge=' Before anything else, compare the reference photo with the current model for small visible details that the model leaves out or simplifies, and add or sharpen the most visible of them, keeping the overall shape, proportions, pose and colours as they are.'),
-
         Step(rewrites=(('gpt-6.2-sol', 'xhigh'),), fallback=('gpt-6.2-sol', 'high'), patch=True, info=('gate',), gate_views=1, nudge=' Before anything else, compare the reference photo with the current model for small visible details that the model leaves out or simplifies, and add or sharpen the most visible of them, keeping the overall shape, proportions, pose and colours as they are.'),
         Step(rewrites=(('gpt-6.2-sol', 'xhigh'),), fallback=('gpt-6.2-sol', 'high'), patch=True, info=('gate',), gate_views=1, nudge=' Before anything else, compare the reference photo with the current model for small visible details that the model leaves out or simplifies, and add or sharpen the most visible of them, keeping the overall shape, proportions, pose and colours as they are.'),
         Step(rewrites=(('gpt-6.2-sol', 'xhigh'),), fallback=('gpt-6.2-sol', 'high'), patch=True, info=('gate',), gate_views=1, nudge=' Before anything else, compare the reference photo with the current model for small visible details that the model leaves out or simplifies, and add or sharpen the most visible of them, keeping the overall shape, proportions, pose and colours as they are.'),
@@ -32,92 +30,78 @@ ACTIVE_PLAN = StagePlan(
 )
 
 
-
 from dataclasses import replace as _replace
 from .prompts import PLAYBOOK as _PLAYBOOK
 ACTIVE_PLAN = _replace(ACTIVE_PLAN, steps=tuple(_replace(step, nudge=step.nudge + _PLAYBOOK) if index in (2, 4) else step
                                                for index, step in enumerate(ACTIVE_PLAN.steps)))
 
 
-
-
-
 ACTIVE_PLAN = _replace(ACTIVE_PLAN, tail=(ACTIVE_PLAN.steps[-1],) * 2)
 
-
-
-_SM_ST = (" Also make every raised decoration the photo shows (sculpted figures, reliefs, embossing, carved patterns, feathers"
-          " and other attached pieces) as real 3D geometry, not a texture, with its size and height as in the photo, and give every"
-          " board, plate, band, ring, strap and cushion the thickness the photo shows relative to its width.")
-_SM_CK = (" Also check that raised decorations stand out as real geometry and that boards, plates, bands and cushions have the"
-          " photo's thickness.")
-_SM_GL = (" Also make glass, clear plastic, mesh and other see-through parts look as they do in the photo: visible edges and rims,"
-          " the right tint and reflections, and enough opacity that they do not fade into the background.")
-_SM_TX = (" Also reproduce every piece of text, number, scale mark and engraving the photo shows, legibly, at the photo's size"
-          " and place.")
-_SM = list(ACTIVE_PLAN.steps)
-for _i in (1, 4, 6):
-    assert _SM[_i].rewrites == (("gpt-6-astra", "high"),), _SM[_i].rewrites
-    _SM[_i] = _replace(_SM[_i], rewrites=(("gpt-6.2-sol", "xhigh"),), fallback=("gpt-6.2-sol", "high"))
-for _i, _t in ((0, _SM_ST), (1, _SM_CK), (3, _SM_GL), (4, _SM_TX)):
-    _SM[_i] = _replace(_SM[_i], nudge=_SM[_i].nudge + _t)
-ACTIVE_PLAN = _replace(ACTIVE_PLAN, steps=tuple(_SM), tail=(_SM[-1],) * 2)
-
+_LA_NUDGE = ' This is a careful edit, not a rebuild: never remove, merge or simplify any part the module has now; every part that exists before this edit must still exist after it. Fix the details part by part where the module differs from the photo (small part shapes, edges and rims, holes, joints, trims, text and surface detail), each with a small SEARCH/REPLACE edit.'
+_LA = list(ACTIVE_PLAN.steps)
+for _i in (6, 8):
+    assert _LA[_i].rewrites and _LA[_i].nudge, _i
+    _LA[_i] = _replace(_LA[_i], rewrites=(("gpt-6.2-astra", "high"),), fallback=None, patch=True,
+                       nudge=_LA_NUDGE + _LA[_i].nudge)
+ACTIVE_PLAN = _replace(ACTIVE_PLAN, steps=tuple(_LA))
 
 _P14 = 14
 assert len(ACTIVE_PLAN.steps) >= _P14
 ACTIVE_PLAN = _replace(ACTIVE_PLAN, steps=ACTIVE_PLAN.steps[:_P14])
 
+_LA2_FULL = ' This is a correction of the current module, not a new design: return the complete module, built from the current code. Keep every part the module has now; never remove, merge or simplify a part to make a fix easier, and never start over. Modify the existing code part by part where it differs from the photo (part shapes, sizes and positions, edges and rims, holes, joints, trims, text and surface detail).'
+_LA2 = list(ACTIVE_PLAN.steps)
+for _i in (1, 4):
+    assert _LA2[_i].rewrites[0][0] == 'gpt-6-astra', _i
+    _LA2[_i] = _replace(_LA2[_i], rewrites=(('gpt-6.2-sol', 'xhigh'),), fallback=('gpt-6.2-sol', 'high'))
+for _i in (6,):
+    assert _LA2[_i].rewrites[0][0] == 'gpt-6.2-astra' and _LA2[_i].patch and _LA2[_i].nudge.startswith(_LA_NUDGE), _i
+    _LA2[_i] = _replace(_LA2[_i], patch=False, nudge=_LA2_FULL + _LA2[_i].nudge[len(_LA_NUDGE):])
+ACTIVE_PLAN = _replace(ACTIVE_PLAN, steps=tuple(_LA2))
+
+_SKC = list(ACTIVE_PLAN.steps)
+assert _SKC[0].focus and _SKC[0].focus[0] == 'materials', _SKC[0].focus
+_SKC[0] = _replace(_SKC[0], focus=('shapekc',))
+ACTIVE_PLAN = _replace(ACTIVE_PLAN, steps=tuple(_SKC))
+
+_RL = (" Also make every raised decoration the photo shows (sculpted figures, reliefs, embossing, carved patterns, feathers"
+       " and other attached pieces) as real 3D geometry, not a texture, with its size and height as in the photo.")
+_FS = list(ACTIVE_PLAN.steps)
+assert "small visible details" in _FS[8].nudge and "raised decoration" not in _FS[8].nudge
+_FS[8] = _replace(_FS[8], nudge=_FS[8].nudge + _RL)
+ACTIVE_PLAN = _replace(ACTIVE_PLAN, steps=tuple(_FS))
 
 
-_FX = list(ACTIVE_PLAN.steps)
-_UNITS = [globals()[_k] for _k in ("_SM_ST", "_SM_CK", "_INV", "_SF_PARTS", "_GROW") if _k in globals()]
-_STAY = [globals()[_k] for _k in ("_KEEP",) if _k in globals()]
-_moved = []
-for _i in (0, 1):
-    _n = _FX[_i].nudge or ""
-    for _u in _UNITS:
-        while _u in _n:
-            _n = _n.replace(_u, "", 1); _moved.append(_u)
-    _rest = _n
-    for _u in _STAY:
-        _rest = _rest.replace(_u, "")
-    assert not _rest.strip(), ("fx: unknown text left in round", _i + 1, _rest[:80])
-    _FX[_i] = _replace(_FX[_i], nudge=_n)
-for _u in _moved:
-    for _j in range(2, len(_FX)):
-        if _FX[_j].patch or not _FX[_j].rewrites or _u in (_FX[_j].nudge or ""):
-            continue
-        _FX[_j] = _replace(_FX[_j], nudge=(_FX[_j].nudge or "") + _u)
-        break
-for _j, _s in enumerate(_FX):
-    if _s.nudge and "\n- " in _s.nudge:
-        _FX[_j] = _replace(_s, nudge=_s.nudge.replace(" of the object's size. Also", " of the object's size.\nAlso"))
-ACTIVE_PLAN = _replace(ACTIVE_PLAN, steps=tuple(_FX), tail=(_FX[-1],) * 2)
+_S52 = list(ACTIVE_PLAN.steps)
+assert _S52[0].rewrites == (('gpt-6.2-sol', 'xhigh'),) and _S52[0].focus == ('shapekc',), _S52[0]
+_S52[0] = _replace(_S52[0], rewrites=(('gpt-6.3-astra', 'xhigh'),), fallback=('gpt-6.2-sol', 'xhigh'))
+ACTIVE_PLAN = _replace(ACTIVE_PLAN, steps=tuple(_S52))
 
 
-
-_OF = ' First compare the reference photo and current render for the outer silhouette, overall width-to-height ratio, and the relative size and connection of the main masses. If one of these is visibly wrong, correct the largest such error before changing tassels, text, relief, color, or other small decorations. Preserve parts whose shape already matches the photo.'
-_OFS = list(ACTIVE_PLAN.steps)
-assert 'shape' in ''.join(_OFS[0].focus) and not _OFS[0].patch and _OF not in _OFS[0].nudge
-_OFS[0] = _replace(_OFS[0], nudge=_OF + _OFS[0].nudge)
-ACTIVE_PLAN = _replace(ACTIVE_PLAN, steps=tuple(_OFS))
-
-
-
-_S1M3 = list(ACTIVE_PLAN.steps)
-assert _S1M3[0].focus == _S1M3[1].focus == ("materials", "shape") and _S1M3[0].nudge == _OF and not _S1M3[1].nudge
-assert _S1M3[2].focus == () and _PLAYBOOK in _S1M3[2].nudge and not any(s.patch for s in _S1M3[:3])
-assert _S1M3[0].rewrites == _S1M3[1].rewrites == _S1M3[2].rewrites
-_S1M3[0] = _replace(_S1M3[0], focus=("shapekc",))
-_S1M3[1], _S1M3[2] = _S1M3[2], _replace(_S1M3[1], focus=("materials",))
-ACTIVE_PLAN = _replace(ACTIVE_PLAN, steps=tuple(_S1M3))
+_H026 = (" Give every material that shows a surface pattern, print, grain, weave or label in the photo a colour map that"
+         " reproduces it: a small DataTexture drawn in code on the right face, with UVs on that geometry. Keep a flat color"
+         " only where the photo shows a plain surface.")
+_H027 = (" Set each material's metalness and roughness from the photo: keep metal where a part looks metallic and gloss where"
+         " it shines, and make a part matte only where the photo shows a matte surface.")
+_H036 = (" The judge also looks at the object straight on from slightly below, so build the underside as the photo implies:"
+         " feet, rims, bases and closed bottoms with real thickness, never left open or missing.")
+_ST = list(ACTIVE_PLAN.steps)
+assert _ST[1].focus and _ST[1].focus[0] == 'materials' and _ST[1].nudge == '', _ST[1]
+_ST[1] = _replace(_ST[1], nudge=_H026 + _H027)
+assert _ST[0].focus == ('shapekc',) and _ST[0].rewrites == (('gpt-6.3-astra', 'xhigh'),) and _ST[0].nudge == '', _ST[0]
+_ST[0] = _replace(_ST[0], nudge=_H036)
+ACTIVE_PLAN = _replace(ACTIVE_PLAN, steps=tuple(_ST))
 
 
+ACTIVE_PLAN = _replace(ACTIVE_PLAN, draft_review=True)
 
 
-_M34 = list(ACTIVE_PLAN.steps)
-assert len(_M34) == 14 and _M34[2].focus == ("materials",) and _SM_GL in _M34[3].nudge and _SM_TX.strip() in _M34[4].nudge
-assert _M34[6].rewrites == (("gpt-6.2-sol", "xhigh"),) and not _M34[6].patch and not _M34[6].focus
-_M34 = _M34[:3] + [_M34[2]] + _M34[3:6] + _M34[7:]
-ACTIVE_PLAN = _replace(ACTIVE_PLAN, steps=tuple(_M34))
+_VP = "\n\n" + "The current module is checked work, not a draft. Change a part only when you can name what is wrong with it against the photo. Copy every other part as it is, with its code, numbers, colours and textures unchanged: do not re-estimate, re-tune or re-write it on the way. A part the judge's notes say both versions capture, or name as better in the current module, counts as right unless the same notes or the photo show a fault in it. This limits nothing you fix: any part the photo or the notes show wrong, simplified or missing you may change, rebuild or add as boldly as the fix needs."
+_E = list(ACTIVE_PLAN.steps)
+assert _E[5].rewrites[0][1] == "max" and not _E[5].patch and _VP not in _E[5].nudge
+_E[5] = _replace(_E[5], nudge=_E[5].nudge + _VP)
+assert not _E[6].patch and _E[6].nudge.startswith(_LA2_FULL)
+_E[6] = _replace(_E[6], rewrites=(("gpt-6.2-sol", "xhigh"),), fallback=("gpt-6.2-sol", "high"), patch=True,
+                 nudge=_LA_NUDGE + _E[6].nudge[len(_LA2_FULL):])
+ACTIVE_PLAN = _replace(ACTIVE_PLAN, steps=tuple(_E))
