@@ -1,9 +1,34 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 from __future__ import annotations
 
 import re
 import unicodedata
 
 from .powfix import _WORD, _tokens
+
 
 FORBIDDEN = frozenset((
     "Atomics", "Date", "FinalizationRegistry", "Function", "HTMLCanvasElement", "OffscreenCanvas", "Proxy", "Reflect",
@@ -52,11 +77,14 @@ NUMBER_WORDS = {
     **{word: str(n) for n, word in enumerate(_SPANISH)},
     **{word: str(20 + 10 * n) for n, word in enumerate(_SPANISH_TENS)},
 }
+
+
 _ROMAN = re.compile(r"(?=[IVXLC])(?:XC|XL|L?X{0,3})(?:IX|IV|V?I{0,3})")
 _ROMAN_VALUE = {"I": 1, "V": 5, "X": 10, "L": 50, "C": 100}
 
 
 def _roman(word: str) -> str | None:
+
     if not _ROMAN.fullmatch(word):
         return None
     total = peak = 0
@@ -65,15 +93,18 @@ def _roman(word: str) -> str | None:
         total += -value if value < peak else value
         peak = max(peak, value)
     return str(total) if 1 <= total <= 99 else None
+
 _EXPRESSION_BEFORE = frozenset((
     "(", "[", "{", ",", ";", ":", "?", "=>", "...", "?.(", "?.[", "+", "-", "*", "/", "%", "**", "<", ">", "<=", ">=", "==",
     "!=", "===", "!==", "&&", "||", "??", "!", "~", "&", "|", "^", "<<", ">>", ">>>", "return", "typeof", "void",
     "delete", "case", "throw", "in", "instanceof", "else", "do", *_ASSIGN))
+
 _NOT_PLAIN = frozenset("""break case catch class const continue debugger default delete do else enum export extends
 finally for function if import in instanceof new return super switch this throw try typeof var void while with yield let
 static async await of get set as from target meta implements interface package private protected public true false null
 undefined""".split())
 _HEX_TAIL = re.compile(r"[0-9a-fA-F]+")
+
 _NON_ASCII_DIGIT = re.compile(r"(?![0-9])\d")
 _DOT_NUMBER_WORD = re.compile(r"\.[ \t]*(?:" + "|".join(sorted(NUMBER_WORDS, key=len, reverse=True)) + r")(?![\w$\u0080-\uffff])")
 _DOT_ROMAN = re.compile(r"\.[ \t]*(?=[IVXLC])(?:XC|XL|L?X{0,3})(?:IX|IV|V?I{0,3})(?![\w$\u0080-\uffff])")
@@ -82,6 +113,7 @@ _NAME_PAIR = re.compile(r"(?<![\w$\u0080-\uffff])([A-Za-z_$\u0080-\uffff][\w$\u0
 
 
 def fix_module(source: str) -> str:
+
     try:
         out = _strip_markers(source)
         out = _rename_forbidden(out)
@@ -92,11 +124,13 @@ def fix_module(source: str) -> str:
         return source
 
 
+
 def _text(src: str, tok: tuple[str, int, int]) -> str:
     return src[tok[1]:tok[2]]
 
 
 def _partners(src: str, toks: list) -> dict[int, int] | None:
+
     stack: list[int] = []
     match: dict[int, int] = {}
     for k, tok in enumerate(toks):
@@ -114,6 +148,7 @@ def _partners(src: str, toks: list) -> dict[int, int] | None:
 
 
 def _enclosing(src: str, toks: list, k: int, match: dict[int, int]) -> int | None:
+
     j = k - 1
     while j >= 0:
         t = _text(src, toks[j])
@@ -124,6 +159,7 @@ def _enclosing(src: str, toks: list, k: int, match: dict[int, int]) -> int | Non
             return j
         j -= 1
     return None
+
 
 
 def _strip_markers(src: str) -> str:
@@ -162,6 +198,7 @@ def _strip_markers(src: str) -> str:
     stripped = "".join(out) + src[last:]
     toks = _tokens(stripped)
     return stripped if toks is not None and _partners(stripped, toks) is not None else src
+
 
 
 def _rename_forbidden(src: str) -> str:
@@ -215,6 +252,8 @@ def _rename_forbidden(src: str) -> str:
 
 
 def _binds(src: str, toks: list, k: int, match: dict[int, int], encl: int | None) -> bool:
+
+
     prev = _text(src, toks[k - 1]) if k else ""
     nxt = _text(src, toks[k + 1]) if k + 1 < len(toks) else ""
     if prev in _DECLARE or nxt == "=>":
@@ -239,6 +278,7 @@ def _binds(src: str, toks: list, k: int, match: dict[int, int], encl: int | None
                 return True
             j -= 1
     return False
+
 
 
 def _false_guards(src: str) -> str:
@@ -272,6 +312,7 @@ def _false_guards(src: str) -> str:
 
 
 def _is_guard(src: str, toks: list, k: int, match: dict[int, int]) -> bool:
+
     prev = _text(src, toks[k - 1]) if k else ";"
     nxt = _text(src, toks[k + 3]) if k + 3 < len(toks) else ";"
     if nxt in (".", "?.", "(", "[", "?.(", "?.[", "++", "--", "`") or nxt in _ASSIGN or toks[k + 3:k + 4] and toks[k + 3][0] in ("tmpl", "tmplh"):
@@ -299,7 +340,12 @@ def _is_guard(src: str, toks: list, k: int, match: dict[int, int]) -> bool:
     return True
 
 
+
 def _fix_tokens(src: str) -> str:
+
+
+
+
     if not _maybe_garbled(src):
         return src
     src = _ascii_digits(src)
@@ -350,6 +396,8 @@ def _fix_tokens(src: str) -> str:
 
 
 def _maybe_garbled(src: str) -> bool:
+
+
     if _DOT_NUMBER_WORD.search(src) or _DOT_ROMAN.search(src) or _HEX_SPLIT.search(src) or (
             not src.isascii() and _NON_ASCII_DIGIT.search(src)):
         return True
@@ -363,6 +411,7 @@ def _maybe_garbled(src: str) -> bool:
 
 
 def _ascii_digits(src: str) -> str:
+
     if src.isascii():
         return src
     toks = _tokens(src)
